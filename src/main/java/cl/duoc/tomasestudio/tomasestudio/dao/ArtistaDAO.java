@@ -37,4 +37,24 @@ public class ArtistaDAO {
         }
         return artistas;
     }
+
+    public Artista buscarPorId(int id) throws SQLException {
+        String sql = "SELECT id, nombre_artistico, estilo_musical FROM artistas WHERE id = ?";
+
+        try (Connection con = ConexionBD.obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new Artista(
+                            rs.getInt("id"),
+                            rs.getString("nombre_artistico"),
+                            rs.getString("estilo_musical")
+                    );
+                }
+            }
+        }
+        return null;
+    }
 }
