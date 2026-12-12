@@ -1,20 +1,24 @@
 package cl.duoc.tomasestudio.tomasestudio.model;
 
 import java.time.LocalDate;
+import java.util.Set;
 
-public class MezclaMaster extends ProyectoAudio{
+public class MezclaMaster extends ProyectoAudio {
+    private static final Set<String> FORMATOS_VALIDOS = Set.of("WAV", "AIFF", "MP3");
 
     private int cantidadPistas;
     private String formatoSalida;
 
-    public MezclaMaster() { // vacio para llenar despues desde una bd
-
+    public MezclaMaster() {
     }
 
-    public MezclaMaster(int id, String titulo, Artista artista, EstadoProyecto estado, LocalDate fechaEntrega, double precioBase, int cantidadPistas, String formatoSalida) {
-        super(id, titulo, artista, estado, fechaEntrega, precioBase);
-        this.cantidadPistas = cantidadPistas;
-        this.formatoSalida = formatoSalida;
+    public MezclaMaster(int id, String codigo, String titulo, Artista artista,
+                        EstadoProyecto estado, LocalDate fechaEntrega,
+                        int horasEstimadas, double tarifaHora,
+                        int cantidadPistas, String formatoSalida) {
+        super(id, codigo, titulo, artista, estado, fechaEntrega, horasEstimadas, tarifaHora);
+        setCantidadPistas(cantidadPistas);
+        setFormatoSalida(formatoSalida);
     }
 
     public int getCantidadPistas() {
@@ -22,6 +26,9 @@ public class MezclaMaster extends ProyectoAudio{
     }
 
     public void setCantidadPistas(int cantidadPistas) {
+        if (cantidadPistas < 1 || cantidadPistas > 200) {
+            throw new IllegalArgumentException("La cantidad de pistas debe estar entre 1 y 200");
+        }
         this.cantidadPistas = cantidadPistas;
     }
 
@@ -30,19 +37,29 @@ public class MezclaMaster extends ProyectoAudio{
     }
 
     public void setFormatoSalida(String formatoSalida) {
-        this.formatoSalida = formatoSalida;
+        String normalizado = formatoSalida != null ? formatoSalida.trim().toUpperCase() : "";
+        if (!FORMATOS_VALIDOS.contains(normalizado)) {
+            throw new IllegalArgumentException("Formato de entrega no válido (WAV, AIFF o MP3)");
+        }
+        this.formatoSalida = normalizado;
     }
 
     @Override
-    public double calcularPresupuesto() {
-        return getPrecioBase() + (cantidadPistas * 2500.0); // suma extra segun pistas
+    public double calcularCostoEstimado() {
+        return (getHorasEstimadas() * getTarifaHora()) + (cantidadPistas * 500.0);
     }
 
     @Override
-    public String exportarResumen() {
-        return "Mezcla/Master: " + getTitulo() + " | Pistas: " + cantidadPistas
-                + " | Formato: " + formatoSalida + " | Total: $" + calcularPresupuesto(); // texto resumen
-
+    public String generarResumenEntrega() {
+        return String.format(
+                "[%s] Mezcla/Master: %s | Artista: %s | Pistas: %d | Formato: %s | Estado: %s | Costo estimado: $%.0f",
+                getCodigo(),
+                getTitulo(),
+                getArtista() != null ? getArtista().getNombreArtistico() : "Sin artista",
+                cantidadPistas,
+                formatoSalida,
+                getEstado(),
+                calcularCostoEstimado()
+        );
     }
-
 }

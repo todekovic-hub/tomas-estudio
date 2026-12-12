@@ -3,24 +3,29 @@ package cl.duoc.tomasestudio.tomasestudio.model;
 import java.time.LocalDate;
 
 public abstract class ProyectoAudio implements Exportable {
-    private int id; // pk en la base de datos
-    private String titulo; // nombre del proyecto
-    private Artista artista; // artista dueño del proyecto
-    private EstadoProyecto estado; // estado actual
-    private LocalDate fechaEntrega; // fecha limite de entrega
-    private double precioBase; // tarifa inicial (antes de extras)
+    private int id;
+    private String codigo;
+    private String titulo;
+    private Artista artista;
+    private EstadoProyecto estado;
+    private LocalDate fechaEntrega;
+    private int horasEstimadas;
+    private double tarifaHora;
 
-    protected ProyectoAudio() { //constructor vacio para cargarlo desde la bd
-
+    protected ProyectoAudio() {
     }
 
-    protected ProyectoAudio(int id, String titulo, Artista artista, EstadoProyecto estado, LocalDate fechaEntrega, double precioBase) {
+    protected ProyectoAudio(int id, String codigo, String titulo, Artista artista,
+                            EstadoProyecto estado, LocalDate fechaEntrega,
+                            int horasEstimadas, double tarifaHora) {
         this.id = id;
-        this.titulo = titulo;
+        setCodigo(codigo);
+        setTitulo(titulo);
         this.artista = artista;
-        this.estado = estado;
+        this.estado = estado != null ? estado : EstadoProyecto.COTIZADO;
         this.fechaEntrega = fechaEntrega;
-        this.precioBase = precioBase;
+        setHorasEstimadas(horasEstimadas);
+        setTarifaHora(tarifaHora);
     }
 
     public int getId() {
@@ -31,12 +36,26 @@ public abstract class ProyectoAudio implements Exportable {
         this.id = id;
     }
 
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public void setCodigo(String codigo) {
+        if (codigo == null || !codigo.trim().matches("PRJ-\\d{3,}")) {
+            throw new IllegalArgumentException("El código debe tener formato PRJ-NNN (ej: PRJ-101)");
+        }
+        this.codigo = codigo.trim().toUpperCase();
+    }
+
     public String getTitulo() {
         return titulo;
     }
 
     public void setTitulo(String titulo) {
-        this.titulo = titulo;
+        if (titulo == null || titulo.trim().length() < 3 || titulo.trim().length() > 80) {
+            throw new IllegalArgumentException("El título debe tener entre 3 y 80 caracteres");
+        }
+        this.titulo = titulo.trim();
     }
 
     public Artista getArtista() {
@@ -63,16 +82,27 @@ public abstract class ProyectoAudio implements Exportable {
         this.fechaEntrega = fechaEntrega;
     }
 
-    public double getPrecioBase() {
-        return precioBase;
+    public int getHorasEstimadas() {
+        return horasEstimadas;
     }
 
-    public void setPrecioBase(double precioBase) {
-        if  (precioBase < 0){
-            throw new IllegalArgumentException("Precio no puede ser negativo");
+    public void setHorasEstimadas(int horasEstimadas) {
+        if (horasEstimadas < 1 || horasEstimadas > 120) {
+            throw new IllegalArgumentException("Las horas estimadas deben estar entre 1 y 120");
         }
-        this.precioBase = precioBase;
+        this.horasEstimadas = horasEstimadas;
     }
 
-    public abstract double calcularPresupuesto(); // Dejamos vacio para que cada clase hija lo implemente segun su necesidad.
+    public double getTarifaHora() {
+        return tarifaHora;
+    }
+
+    public void setTarifaHora(double tarifaHora) {
+        if (tarifaHora < 10000 || tarifaHora > 250000) {
+            throw new IllegalArgumentException("La tarifa por hora debe estar entre $10.000 y $250.000");
+        }
+        this.tarifaHora = tarifaHora;
+    }
+
+    public abstract double calcularCostoEstimado();
 }

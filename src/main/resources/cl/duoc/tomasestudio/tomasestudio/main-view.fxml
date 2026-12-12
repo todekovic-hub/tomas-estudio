@@ -1,14 +1,132 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.*?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
 
-<VBox alignment="CENTER" spacing="20.0" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/17.0.12" fx:controller="cl.duoc.tomasestudio.tomasestudio.MainController">
-    <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-    </padding>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1"
+            xmlns="http://javafx.com/javafx/21"
+            fx:controller="cl.duoc.tomasestudio.tomasestudio.MainController"
+            style="-fx-background-color: #FFFFFF;">
 
-    <Label fx:id="welcomeText" />
-    <Button onAction="#onHelloButtonClick" text="Hello!" />
-</VBox>
+    <top>
+        <VBox spacing="3" style="-fx-background-color: #F4F1EC; -fx-border-color: #D4CFC7; -fx-border-width: 0 0 1 0;">
+            <padding>
+                <Insets top="10" right="14" bottom="10" left="14"/>
+            </padding>
+            <Label text="TomasEstudio - Proyectos de Audio"
+                   style="-fx-text-fill: #2B2118; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+            <Label text="Gestion de sesiones de grabacion y mezcla/masterizacion"
+                   style="-fx-text-fill: #5E5348; -fx-font-size: 11px;"/>
+        </VBox>
+    </top>
+
+    <center>
+        <HBox spacing="12">
+            <padding>
+                <Insets top="12" right="12" bottom="12" left="12"/>
+            </padding>
+
+            <VBox spacing="8" prefWidth="360"
+                  style="-fx-background-color: #FAFAFA; -fx-border-color: #D0D0D0; -fx-border-radius: 4; -fx-background-radius: 4;">
+                <padding>
+                    <Insets top="10" right="10" bottom="10" left="10"/>
+                </padding>
+
+                <Label text="Registro de Proyecto"
+                       style="-fx-text-fill: #3B2D22; -fx-font-weight: bold;"/>
+
+                <GridPane hgap="6" vgap="6">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="115" prefWidth="120"/>
+                        <ColumnConstraints hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <Label text="Codigo:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="txtCodigo" promptText="PRJ-103" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                    <Label text="Titulo:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <TextField fx:id="txtTitulo" promptText="3 a 80 caracteres" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+                    <Label text="Artista:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cmbArtista" maxWidth="Infinity" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+                    <Label text="Tipo:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cmbTipo" maxWidth="Infinity" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+                    <Label text="Estado:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cmbEstado" maxWidth="Infinity" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+                    <Label text="Fecha entrega:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                    <DatePicker fx:id="dpFechaEntrega" maxWidth="Infinity" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+
+                    <Label text="Horas (1-120):" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                    <TextField fx:id="txtHoras" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+
+                    <Label text="Tarifa/h:" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                    <TextField fx:id="txtTarifa" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+
+                    <Label text="Pistas (1-200):" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+                    <TextField fx:id="txtPistas" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+
+                    <Label text="Formato:" GridPane.rowIndex="9" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cmbFormato" maxWidth="Infinity" GridPane.rowIndex="9" GridPane.columnIndex="1"/>
+
+                    <Label text="Sala:" GridPane.rowIndex="10" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="cmbSala" maxWidth="Infinity" GridPane.rowIndex="10" GridPane.columnIndex="1"/>
+
+                    <Label text="Ing. residente:" GridPane.rowIndex="11" GridPane.columnIndex="0"/>
+                    <CheckBox fx:id="chkIngeniero" text="Si (+$15.000)" GridPane.rowIndex="11" GridPane.columnIndex="1"/>
+                </GridPane>
+
+                <HBox spacing="8">
+                    <padding>
+                        <Insets top="4"/>
+                    </padding>
+                    <Button fx:id="btnGuardar" text="Guardar" onAction="#onGuardarProyecto"
+                            maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                            style="-fx-background-color: #EAD8C3; -fx-border-color: #9C7A54; -fx-text-fill: #2B2118; -fx-font-weight: bold;"/>
+                    <Button fx:id="btnRefrescar" text="Refrescar" onAction="#onRefrescar"/>
+                </HBox>
+
+                <Label fx:id="lblMensaje" wrapText="true" style="-fx-text-fill: #333333;"/>
+            </VBox>
+
+            <VBox spacing="8" HBox.hgrow="ALWAYS"
+                  style="-fx-background-color: #FAFAFA; -fx-border-color: #D0D0D0; -fx-border-radius: 4; -fx-background-radius: 4;">
+                <padding>
+                    <Insets top="10" right="10" bottom="10" left="10"/>
+                </padding>
+
+                <Label text="Listado de Proyectos" style="-fx-text-fill: #3B2D22; -fx-font-weight: bold;"/>
+
+                <TableView fx:id="tblProyectos" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colCodigo" text="Codigo" prefWidth="85"/>
+                        <TableColumn fx:id="colTitulo" text="Titulo" prefWidth="150"/>
+                        <TableColumn fx:id="colArtista" text="Artista" prefWidth="140"/>
+                        <TableColumn fx:id="colTipo" text="Tipo" prefWidth="130"/>
+                        <TableColumn fx:id="colEstado" text="Estado" prefWidth="115"/>
+                        <TableColumn fx:id="colCosto" text="Costo Est." prefWidth="120"/>
+                    </columns>
+                </TableView>
+
+                <Label text="Resumen de Entrega" style="-fx-text-fill: #3B2D22; -fx-font-weight: bold;"/>
+
+                <TextArea fx:id="txtResumen" prefRowCount="3" editable="false" wrapText="true"/>
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>

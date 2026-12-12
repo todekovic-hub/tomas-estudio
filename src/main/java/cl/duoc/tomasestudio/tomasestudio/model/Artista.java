@@ -2,13 +2,24 @@ package cl.duoc.tomasestudio.tomasestudio.model;
 
 public class Artista {
     private int id;
+    private String rut;
     private String nombreArtistico;
-    private String estiloMusical;
+    private String contacto;
 
-    public Artista(int id, String nombreArtistico, String estiloMusical) {
+    public Artista() {
+    }
+
+    public Artista(int id, String rut, String nombreArtistico, String contacto) {
         this.id = id;
+        this.rut = rut;
         this.nombreArtistico = nombreArtistico;
-        this.estiloMusical = estiloMusical;
+        this.contacto = contacto;
+    }
+
+    public Artista(String rut, String nombreArtistico, String contacto) {
+        this.rut = rut;
+        this.nombreArtistico = nombreArtistico;
+        this.contacto = contacto;
     }
 
     public int getId() {
@@ -19,6 +30,14 @@ public class Artista {
         this.id = id;
     }
 
+    public String getRut() {
+        return rut;
+    }
+
+    public void setRut(String rut) {
+        this.rut = rut;
+    }
+
     public String getNombreArtistico() {
         return nombreArtistico;
     }
@@ -27,16 +46,16 @@ public class Artista {
         this.nombreArtistico = nombreArtistico;
     }
 
-    public String getEstiloMusical() {
-        return estiloMusical;
+    public String getContacto() {
+        return contacto;
     }
 
-    public void setEstiloMusical(String estiloMusical) {
-        this.estiloMusical = estiloMusical;
+    public void setContacto(String contacto) {
+        this.contacto = contacto;
     }
 
     @Override
     public String toString() {
-        return nombreArtistico;
+        return nombreArtistico + (rut != null && !rut.isBlank() ? " (" + rut + ")" : "");
     }
 }

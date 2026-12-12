@@ -17,49 +17,103 @@ import java.util.List;
 
 public class ProyectoAudioDAO {
 
+    private static final int MAX_PROYECTOS_POR_ARTISTA = 4;
+    private static final int MAX_SIN_ENTREGAR_POR_TIPO = 10;
+
     public void guardar(ProyectoAudio proyecto) throws SQLException {
+        if (proyecto == null || proyecto.getArtista() == null) {
+            throw new IllegalArgumentException("Debe seleccionar un artista válido");
+        }
+
+        int totalArtista = contarProyectosPorArtista(proyecto.getArtista().getId());
+        if (totalArtista >= MAX_PROYECTOS_POR_ARTISTA) {
+            throw new IllegalStateException("Rechazado: el artista ya alcanzó el máximo de "
+                    + MAX_PROYECTOS_POR_ARTISTA + " proyectos permitidos.");
+        }
+
+        String tipo;
+        if (proyecto instanceof MezclaMaster) {
+            tipo = "MEZCLA_MASTER";
+        } else if (proyecto instanceof GrabacionSesion) {
+            tipo = "GRABACION_SESION";
+        } else {
+            throw new IllegalArgumentException("Tipo de proyecto no soportado");
+        }
+
+        if (proyecto.getEstado() != EstadoProyecto.ENTREGADO) {
+            int activosTipo = contarNoEntregadosPorTipo(tipo);
+            if (activosTipo >= MAX_SIN_ENTREGAR_POR_TIPO) {
+                throw new IllegalStateException("Rechazado: se alcanzó la capacidad máxima de "
+                        + MAX_SIN_ENTREGAR_POR_TIPO + " proyectos sin entregar para " + tipo + ".");
+            }
+        }
+
         String sql = "INSERT INTO proyectos_audio ("
-                + "titulo, artista_id, tipo_proyecto, estado, fecha_entrega, precio_base, "
-                + "cantidad_pistas, formato_salida, horas_estudio, sala_asignada"
-                + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "codigo, titulo, artista_id, tipo_proyecto, estado, fecha_entrega, "
+                + "horas_estimadas, tarifa_hora, cantidad_pistas, formato_salida, sala, ingeniero_residente"
+                + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
-            ps.setString(1, proyecto.getTitulo());
-            ps.setInt(2, proyecto.getArtista().getId()); // vincula con el artista en bd
+            ps.setString(1, proyecto.getCodigo());
+            ps.setString(2, proyecto.getTitulo());
+            ps.setInt(3, proyecto.getArtista().getId());
+            ps.setString(4, tipo);
+            ps.setString(5, proyecto.getEstado().name());
+            ps.setDate(6, proyecto.getFechaEntrega() != null ? Date.valueOf(proyecto.getFechaEntrega()) : null);
+            ps.setInt(7, proyecto.getHorasEstimadas());
+            ps.setDouble(8, proyecto.getTarifaHora());
 
             if (proyecto instanceof MezclaMaster mezcla) {
-                ps.setString(3, "MEZCLA_MASTER");
-                ps.setString(4, proyecto.getEstado().name());
-                ps.setDate(5, proyecto.getFechaEntrega() != null ? Date.valueOf(proyecto.getFechaEntrega()) : null);
-                ps.setDouble(6, proyecto.getPrecioBase());
-                ps.setInt(7, mezcla.getCantidadPistas());
-                ps.setString(8, mezcla.getFormatoSalida());
+                ps.setInt(9, mezcla.getCantidadPistas());
+                ps.setString(10, mezcla.getFormatoSalida());
+                ps.setNull(11, Types.VARCHAR);
+                ps.setNull(12, Types.BOOLEAN);
+            } else {
+                GrabacionSesion sesion = (GrabacionSesion) proyecto;
                 ps.setNull(9, Types.INTEGER);
                 ps.setNull(10, Types.VARCHAR);
-            } else if (proyecto instanceof GrabacionSesion sesion) {
-                ps.setString(3, "GRABACION_SESION");
-                ps.setString(4, proyecto.getEstado().name());
-                ps.setDate(5, proyecto.getFechaEntrega() != null ? Date.valueOf(proyecto.getFechaEntrega()) : null);
-                ps.setDouble(6, proyecto.getPrecioBase());
-                ps.setNull(7, Types.INTEGER);
-                ps.setNull(8, Types.VARCHAR);
-                ps.setInt(9, sesion.getHorasEstudio());
-                ps.setString(10, sesion.getSalaAsignada());
+                ps.setString(11, sesion.getSala());
+                ps.setBoolean(12, sesion.isIngenieroResidente());
             }
 
             ps.executeUpdate();
         }
     }
 
+    public int contarProyectosPorArtista(int artistaId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM proyectos_audio WHERE artista_id = ?";
+        try (Connection con = ConexionBD.obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, artistaId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    public int contarNoEntregadosPorTipo(String tipoProyecto) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM proyectos_audio WHERE tipo_proyecto = ? AND estado <> ?";
+        try (Connection con = ConexionBD.obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, tipoProyecto);
+            ps.setString(2, EstadoProyecto.ENTREGADO.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
     public List<ProyectoAudio> listarTodos() throws SQLException {
         List<ProyectoAudio> proyectos = new ArrayList<>();
-        String sql = "SELECT p.id, p.titulo, p.tipo_proyecto, p.estado, p.fecha_entrega, p.precio_base, "
-                + "p.cantidad_pistas, p.formato_salida, p.horas_estudio, p.sala_asignada, "
-                + "a.id AS artista_id, a.nombre_artistico, a.estilo_musical "
+        String sql = "SELECT p.id, p.codigo, p.titulo, p.tipo_proyecto, p.estado, p.fecha_entrega, "
+                + "p.horas_estimadas, p.tarifa_hora, p.cantidad_pistas, p.formato_salida, "
+                + "p.sala, p.ingeniero_residente, "
+                + "a.id AS artista_id, a.rut, a.nombre_artistico, a.contacto "
                 + "FROM proyectos_audio p "
-                + "JOIN artistas a ON p.artista_id = a.id";
+                + "JOIN artistas a ON p.artista_id = a.id "
+                + "ORDER BY p.id DESC";
 
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -68,8 +122,9 @@ public class ProyectoAudioDAO {
             while (rs.next()) {
                 Artista artista = new Artista(
                         rs.getInt("artista_id"),
+                        rs.getString("rut"),
                         rs.getString("nombre_artistico"),
-                        rs.getString("estilo_musical")
+                        rs.getString("contacto")
                 );
 
                 EstadoProyecto estado = EstadoProyecto.valueOf(rs.getString("estado"));
@@ -81,28 +136,31 @@ public class ProyectoAudioDAO {
                 if ("MEZCLA_MASTER".equalsIgnoreCase(tipo)) {
                     proyecto = new MezclaMaster(
                             rs.getInt("id"),
+                            rs.getString("codigo"),
                             rs.getString("titulo"),
                             artista,
                             estado,
                             fechaEntrega,
-                            rs.getDouble("precio_base"),
+                            rs.getInt("horas_estimadas"),
+                            rs.getDouble("tarifa_hora"),
                             rs.getInt("cantidad_pistas"),
                             rs.getString("formato_salida")
                     );
                 } else {
                     proyecto = new GrabacionSesion(
                             rs.getInt("id"),
+                            rs.getString("codigo"),
                             rs.getString("titulo"),
                             artista,
                             estado,
                             fechaEntrega,
-                            rs.getDouble("precio_base"),
-                            rs.getInt("horas_estudio"),
-                            rs.getString("sala_asignada")
+                            rs.getInt("horas_estimadas"),
+                            rs.getDouble("tarifa_hora"),
+                            rs.getString("sala"),
+                            rs.getBoolean("ingeniero_residente")
                     );
                 }
-
-                proyectos.add(proyecto); // agrega cada proyecto a la lista
+                proyectos.add(proyecto);
             }
         }
         return proyectos;
